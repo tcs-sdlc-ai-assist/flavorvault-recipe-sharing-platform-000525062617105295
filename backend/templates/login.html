@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Login - FlavorVault{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-center min-h-[60vh]">
+  <div class="w-full max-w-md bg-white rounded-lg shadow-md p-8">
+    <div class="text-center mb-6">
+      <h1 class="text-2xl font-bold text-neutral-900">Welcome Back</h1>
+      <p class="text-neutral-500 mt-1">Sign in to your FlavorVault account</p>
+    </div>
+
+    {% if errors.login %}
+    <div class="mb-4 rounded-md bg-red-50 border border-red-200 p-4">
+      <p class="text-sm text-red-800">{{ errors.login }}</p>
+    </div>
+    {% endif %}
+
+    <form method="post" action="/login" class="space-y-5">
+      <div>
+        <label for="username" class="block text-sm font-medium text-neutral-700 mb-1">Username</label>
+        <input type="text" id="username" name="username"
+               value="{{ username | default('', true) }}"
+               required
+               class="w-full rounded-md border border-neutral-300 px-3 py-2 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+               placeholder="Enter your username">
+      </div>
+
+      <div>
+        <label for="password" class="block text-sm font-medium text-neutral-700 mb-1">Password</label>
+        <input type="password" id="password" name="password"
+               required
+               class="w-full rounded-md border border-neutral-300 px-3 py-2 text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+               placeholder="Enter your password">
+      </div>
+
+      <button type="submit"
+              class="w-full bg-primary-600 text-white font-medium py-2.5 px-4 rounded-md hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+        Sign In
+      </button>
+    </form>
+
+    <div class="mt-4 p-3 bg-neutral-50 rounded-md border border-neutral-200">
+      <p class="text-xs text-neutral-500 text-center">
+        <span class="font-medium">Demo credentials:</span> admin / admin123
+      </p>
+    </div>
+
+    <p class="mt-6 text-center text-sm text-neutral-600">
+      Don't have an account?
+      <a href="/register" class="font-medium text-primary-600 hover:text-primary-700 transition-colors">Register</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

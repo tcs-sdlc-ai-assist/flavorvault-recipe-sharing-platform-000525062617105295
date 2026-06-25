@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Recipes - FlavorVault{% endblock %}
+
+{% block content %}
+<div style="max-width:1200px;margin:0 auto;padding:24px 16px;">
+
+  {# ── Flash message ── #}
+  {% if flash %}
+  <div style="padding:12px 16px;margin-bottom:20px;border-radius:6px;font-size:0.95rem;
+    {% if flash.category == 'success' %}background:#d4edda;color:#155724;border:1px solid #c3e6cb;
+    {% elif flash.category == 'error' %}background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;
+    {% elif flash.category == 'warning' %}background:#fff3cd;color:#856404;border:1px solid #ffeeba;
+    {% else %}background:#d1ecf1;color:#0c5460;border:1px solid #bee5eb;{% endif %}">
+    {{ flash.message }}
+  </div>
+  {% endif %}
+
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+    <h1 style="margin:0;font-size:1.75rem;font-weight:700;color:#1a1a2e;">Recipes</h1>
+    {% if user %}
+    <a href="/recipes/new" style="display:inline-flex;align-items:center;gap:6px;padding:10px 20px;background:#e94560;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;font-size:0.9rem;">
+      &#43; New Recipe
+    </a>
+    {% endif %}
+  </div>
+
+  {# ── Search bar ── #}
+  <form method="get" action="/recipes" style="margin-bottom:20px;">
+    {% if current_tag %}
+    <input type="hidden" name="tag" value="{{ current_tag }}">
+    {% endif %}
+    <input type="hidden" name="sort" value="{{ current_sort }}">
+    <div style="display:flex;gap:8px;">
+      <input type="text" name="q" value="{{ q }}" placeholder="Search recipes or ingredients…"
+        style="flex:1;padding:10px 14px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;outline:none;">
+      <button type="submit" style="padding:10px 20px;background:#1a1a2e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.95rem;font-weight:600;">
+        Search
+      </button>
+    </div>
+  </form>
+
+  {# ── Tag filter pills ── #}
+  {% if tags %}
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;">
+    <a href="/recipes{% if q %}?q={{ q }}{% endif %}"
+      style="display:inline-block;padding:6px 14px;border-radius:20px;font-size:0.82rem;text-decoration:none;font-weight:500;
+        {% if not current_tag %}background:#1a1a2e;color:#fff;{% else %}background:#f0f0f0;color:#333;{% endif %}">
+      All
+    </a>
+    {% for t in tags %}
+    <a href="/recipes?tag={{ t.name }}{% if q %}&q={{ q }}{% endif %}&sort={{ current_sort }}"
+      style="display:inline-block;padding:6px 14px;border-radius:20px;font-size:0.82rem;text-decoration:none;font-weight:500;
+        {% if current_tag == t.name %}background:#e94560;color:#fff;{% else %}background:#f0f0f0;color:#333;{% endif %}">
+      {{ t.name }}
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ── Sort dropdown ── #}
+  <div style="display:flex;justify-content:flex-end;margin-bottom:20px;">
+    <select id="sort-select" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:0.9rem;background:#fff;cursor:pointer;">
+      <option value="newest" {% if current_sort == 'newest' %}selected{% endif %}>Newest</option>
+      <option value="highest_rated" {% if current_sort == 'highest_rated' %}selected{% endif %}>Highest Rated</option>
+      <option value="most_reviewed" {% if current_sort == 'most_reviewed' %}selected{% endif %}>Most Reviewed</option>
+      <option value="quickest" {% if current_sort == 'quickest' %}selected{% endif %}>Quickest</option>
+    </select>
+  </div>
+
+  {% if recipes %}
+  {# ── Showing X-Y of Z ── #}
+  {% set start_item = (page - 1) * 12 + 1 %}
+  {% set end_item = start_item + recipes|length - 1 %}
+  <p style="color:#666;font-size:0.9rem;margin-bottom:16px;">
+    Showing {{ start_item }}-{{ end_item }} of {{ total }} recipes
+  </p>
+
+  {# ── Recipe card grid ── #}
+  <div style="display:grid;grid-template-columns:1fr;gap:20px;">
+    {% for recipe in recipes %}
+    <a href="/recipes/{{ recipe.id }}" style="text-decoration:none;color:inherit;">
+      <div style="border:1px solid #e0e0e0;border-radius:10px;padding:20px;background:#fff;transition:box-shadow 0.2s,transform 0.15s;cursor:pointer;"
+        onmouseover="this.style.boxShadow='0 4px 16px rgba(0,0,0,0.1)';this.style.transform='translateY(-2px)';"
+        onmouseout="this.style.boxShadow='none';this.style.transform='none';">
+        <h3 style="margin:0 0 8px;font-size:1.15rem;font-weight:600;color:#1a1a2e;">{{ recipe.title }}</h3>
+        <p style="margin:0 0 10px;color:#555;font-size:0.9rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+          {{ recipe.description[:120] }}{% if recipe.description|length > 120 %}…{% endif %}
+        </p>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <span style="font-size:0.85rem;color:#777;">by {{ recipe.author.display_name }}</span>
+          <span style="font-size:0.85rem;color:#f5a623;">
+            {% set avg = recipe.reviews | map(attribute='rating') | list %}
+            {% if avg %}
+              {% set avg_val = avg | sum / avg | length %}
+              {% for i in range(1, 6) %}
+                {% if i <= avg_val | round(0, 'floor') | int %}&#9733;{% else %}&#9734;{% endif %}
+              {% endfor %}
+              <span style="color:#777;margin-left:2px;">({{ "%.1f" | format(avg_val) }})</span>
+            {% else %}
+              &#9734;&#9734;&#9734;&#9734;&#9734;
+              <span style="color:#777;margin-left:2px;">(0.0)</span>
+            {% endif %}
+          </span>
+        </div>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span style="display:inline-block;padding:4px 10px;background:#eef;border-radius:12px;font-size:0.78rem;color:#1a1a2e;font-weight:500;">
+            &#9201; {{ recipe.cook_time }} min
+          </span>
+          {% for t in recipe.tags %}
+          <span style="display:inline-block;padding:4px 10px;background:#f0f0f0;border-radius:12px;font-size:0.78rem;color:#555;">
+            {{ t.name }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {# ── Pagination ── #}
+  {% if total_pages > 1 %}
+  <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:32px;flex-wrap:wrap;">
+    {% if page > 1 %}
+    <a href="/recipes?page={{ page - 1 }}&q={{ q }}&tag={{ current_tag }}&sort={{ current_sort }}"
+      style="padding:8px 16px;border:1px solid #ddd;border-radius:6px;text-decoration:none;color:#1a1a2e;font-size:0.9rem;">
+      &laquo; Previous
+    </a>
+    {% endif %}
+
+    {% for p in range(1, total_pages + 1) %}
+    <a href="/recipes?page={{ p }}&q={{ q }}&tag={{ current_tag }}&sort={{ current_sort }}"
+      style="padding:8px 12px;border-radius:6px;text-decoration:none;font-size:0.9rem;font-weight:{% if p == page %}700{% else %}400{% endif %};
+        {% if p == page %}background:#1a1a2e;color:#fff;{% else %}color:#1a1a2e;border:1px solid #ddd;{% endif %}">
+      {{ p }}
+    </a>
+    {% endfor %}
+
+    {% if page < total_pages %}
+    <a href="/recipes?page={{ page + 1 }}&q={{ q }}&tag={{ current_tag }}&sort={{ current_sort }}"
+      style="padding:8px 16px;border:1px solid #ddd;border-radius:6px;text-decoration:none;color:#1a1a2e;font-size:0.9rem;">
+      Next &raquo;
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  {# ── Empty state ── #}
+  <div style="text-align:center;padding:60px 20px;">
+    <p style="font-size:1.2rem;color:#888;margin-bottom:16px;">No recipes found.</p>
+    {% if user %}
+    <a href="/recipes/new" style="display:inline-block;padding:12px 24px;background:#e94560;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">
+      Create a Recipe
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+document.getElementById('sort-select').addEventListener('change', function() {
+  var params = new URLSearchParams(window.location.search);
+  params.set('sort', this.value);
+  params.set('page', '1');
+  window.location.href = '/recipes?' + params.toString();
+});
+</script>
+
+<style>
+@media (min-width: 640px) {
+  div[style*="grid-template-columns:1fr"] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+@media (min-width: 960px) {
+  div[style*="grid-template-columns:1fr"] {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if recipe else 'New' }} Recipe - FlavorVault{% endblock %}
+
+{% block content %}
+<div style="max-width:720px;margin:0 auto;padding:24px 16px;">
+
+  {# ── Flash message ── #}
+  {% if flash %}
+  <div style="padding:12px 16px;margin-bottom:20px;border-radius:6px;font-size:0.95rem;
+    {% if flash.category == 'success' %}background:#d4edda;color:#155724;border:1px solid #c3e6cb;
+    {% elif flash.category == 'error' %}background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;
+    {% elif flash.category == 'warning' %}background:#fff3cd;color:#856404;border:1px solid #ffeeba;
+    {% else %}background:#d1ecf1;color:#0c5460;border:1px solid #bee5eb;{% endif %}">
+    {{ flash.message }}
+  </div>
+  {% endif %}
+
+  {# ── Errors ── #}
+  {% if errors %}
+  <div style="padding:12px 16px;margin-bottom:20px;border-radius:6px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;font-size:0.95rem;">
+    <ul style="margin:0;padding-left:18px;">
+      {% for err in errors %}
+      <li>{{ err }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <h1 style="margin:0 0 24px;font-size:1.5rem;font-weight:700;color:#1a1a2e;">
+    {{ 'Edit' if recipe else 'New' }} Recipe
+  </h1>
+
+  <form method="post" action="{% if recipe %}/recipes/{{ recipe.id }}/edit{% else %}/recipes{% endif %}">
+
+    {# ── Title ── #}
+    <div style="margin-bottom:16px;">
+      <label for="title" style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Title</label>
+      <input type="text" id="title" name="title" required
+        value="{{ recipe.title if recipe else '' }}"
+        placeholder="Recipe title"
+        style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;box-sizing:border-box;">
+    </div>
+
+    {# ── Description ── #}
+    <div style="margin-bottom:16px;">
+      <label for="description" style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Description</label>
+      <textarea id="description" name="description" rows="4" required placeholder="Describe your recipe…"
+        style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;resize:vertical;box-sizing:border-box;">{{ recipe.description if recipe else '' }}</textarea>
+    </div>
+
+    {# ── Prep time / Cook time / Servings ── #}
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div>
+        <label for="prep_time" style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Prep Time (min)</label>
+        <input type="number" id="prep_time" name="prep_time" min="0"
+          value="{{ recipe.prep_time if recipe else 0 }}"
+          style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;box-sizing:border-box;">
+      </div>
+      <div>
+        <label for="cook_time" style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Cook Time (min)</label>
+        <input type="number" id="cook_time" name="cook_time" min="0"
+          value="{{ recipe.cook_time if recipe else 0 }}"
+          style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;box-sizing:border-box;">
+      </div>
+      <div>
+        <label for="servings" style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Servings</label>
+        <input type="number" id="servings" name="servings" min="1"
+          value="{{ recipe.servings if recipe else 1 }}"
+          style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;box-sizing:border-box;">
+      </div>
+    </div>
+
+    {# ── Dynamic Ingredients ── #}
+    <div style="margin-bottom:16px;">
+      <label style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Ingredients</label>
+      <div id="ingredients-container">
+        {% if recipe and recipe.ingredients %}
+          {% for ingredient in recipe.ingredients %}
+          <div style="display:flex;gap:8px;margin-bottom:8px;" class="ingredient-row">
+            <input type="text" name="ingredients" value="{{ ingredient.name }}" placeholder="Ingredient"
+              style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.9rem;box-sizing:border-box;">
+            <button type="button" onclick="this.parentElement.remove();"
+              style="padding:8px 12px;background:#dc3545;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;white-space:nowrap;">
+              Remove
+            </button>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="display:flex;gap:8px;margin-bottom:8px;" class="ingredient-row">
+            <input type="text" name="ingredients" placeholder="Ingredient"
+              style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.9rem;box-sizing:border-box;">
+            <button type="button" onclick="this.parentElement.remove();"
+              style="padding:8px 12px;background:#dc3545;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;white-space:nowrap;">
+              Remove
+            </button>
+          </div>
+        {% endif %}
+      </div>
+      <button type="button" onclick="addIngredient();"
+        style="padding:8px 16px;background:#f0f0f0;color:#333;border:1px solid #ddd;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:500;">
+        + Add Ingredient
+      </button>
+    </div>
+
+    {# ── Dynamic Steps ── #}
+    <div style="margin-bottom:16px;">
+      <label style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Steps</label>
+      <div id="steps-container">
+        {% if recipe and recipe.steps %}
+          {% for step in recipe.steps %}
+          <div style="display:flex;gap:8px;margin-bottom:8px;" class="step-row">
+            <textarea name="steps" rows="2" placeholder="Step {{ loop.index }}"
+              style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.9rem;resize:vertical;box-sizing:border-box;">{{ step.description }}</textarea>
+            <button type="button" onclick="this.parentElement.remove();"
+              style="padding:8px 12px;background:#dc3545;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;white-space:nowrap;align-self:flex-start;">
+              Remove
+            </button>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="display:flex;gap:8px;margin-bottom:8px;" class="step-row">
+            <textarea name="steps" rows="2" placeholder="Step 1"
+              style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.9rem;resize:vertical;box-sizing:border-box;"></textarea>
+            <button type="button" onclick="this.parentElement.remove();"
+              style="padding:8px 12px;background:#dc3545;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;white-space:nowrap;align-self:flex-start;">
+              Remove
+            </button>
+          </div>
+        {% endif %}
+      </div>
+      <button type="button" onclick="addStep();"
+        style="padding:8px 16px;background:#f0f0f0;color:#333;border:1px solid #ddd;border-radius:6px;cursor:pointer;font-size:0.85rem;font-weight:500;">
+        + Add Step
+      </button>
+    </div>
+
+    {# ── Tags ── #}
+    <div style="margin-bottom:24px;">
+      <label for="tags" style="display:block;font-size:0.9rem;color:#555;margin-bottom:6px;font-weight:500;">Tags</label>
+      <input type="text" id="tags" name="tags"
+        value="{% if recipe and recipe.tags %}{{ recipe.tags | map(attribute='name') | join(', ') }}{% endif %}"
+        placeholder="e.g. italian, pasta, quick"
+        style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.95rem;box-sizing:border-box;">
+      <p style="margin:4px 0 0;font-size:0.8rem;color:#999;">Separate tags with commas</p>
+    </div>
+
+    {# ── Submit / Cancel ── #}
+    <div style="display:flex;gap:12px;align-items:center;">
+      <button type="submit"
+        style="padding:12px 28px;background:#e94560;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.95rem;">
+        {{ 'Update Recipe' if recipe else 'Create Recipe' }}
+      </button>
+      <a href="{% if recipe %}/recipes/{{ recipe.id }}{% else %}/recipes{% endif %}"
+        style="padding:12px 28px;border:1px solid #ddd;border-radius:6px;text-decoration:none;color:#555;font-size:0.95rem;font-weight:500;">
+        Cancel
+      </a>
+    </div>
+
+  </form>
+</div>
+
+<script>
+function addIngredient() {
+  var container = document.getElementById('ingredients-container');
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;';
+  row.className = 'ingredient-row';
+  row.innerHTML =
+    '<input type="text" name="ingredients" placeholder="Ingredient" ' +
+    'style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.9rem;box-sizing:border-box;">' +
+    '<button type="button" onclick="this.parentElement.remove();" ' +
+    'style="padding:8px 12px;background:#dc3545;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;white-space:nowrap;">' +
+    'Remove</button>';
+  container.appendChild(row);
+}
+
+function addStep() {
+  var container = document.getElementById('steps-container');
+  var count = container.querySelectorAll('.step-row').length + 1;
+  var row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;';
+  row.className = 'step-row';
+  row.innerHTML =
+    '<textarea name="steps" rows="2" placeholder="Step ' + count + '" ' +
+    'style="flex:1;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:0.9rem;resize:vertical;box-sizing:border-box;"></textarea>' +
+    '<button type="button" onclick="this.parentElement.remove();" ' +
+    'style="padding:8px 12px;background:#dc3545;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;white-space:nowrap;align-self:flex-start;">' +
+    'Remove</button>';
+  container.appendChild(row);
+}
+</script>
+{% endblock %}

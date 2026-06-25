@@ -1,0 +1,130 @@
+/* ==========================================================================
+   FlavorVault — Custom Styles
+   Supplements Tailwind CSS with component-specific rules.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Star Rating Component
+   -------------------------------------------------------------------------- */
+.star-rating {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  gap: 0.125rem;
+}
+
+.star-rating input {
+  display: none;
+}
+
+.star-rating label {
+  cursor: pointer;
+  font-size: 1.5rem;
+  color: #d4d4d4; /* neutral-300 */
+  transition: color 0.15s ease-in-out;
+  user-select: none;
+}
+
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+  color: #f59e0b; /* amber-500 */
+}
+
+.star-rating input:checked ~ label {
+  color: #f59e0b; /* amber-500 */
+}
+
+/* Static star display (read-only) */
+.star-display {
+  display: inline-flex;
+  gap: 0.0625rem;
+  font-size: 1rem;
+  color: #d4d4d4;
+}
+
+.star-display .star-filled {
+  color: #f59e0b;
+}
+
+/* --------------------------------------------------------------------------
+   Transition Utilities
+   -------------------------------------------------------------------------- */
+.transition-fade {
+  transition: opacity 0.3s ease-in-out;
+}
+
+.transition-slide {
+  transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+}
+
+.transition-height {
+  transition: max-height 0.3s ease-in-out;
+  overflow: hidden;
+}
+
+/* Smooth hover lift for cards */
+.hover-lift {
+  transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* --------------------------------------------------------------------------
+   Form Helpers
+   -------------------------------------------------------------------------- */
+.ingredient-row,
+.step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.ingredient-row input,
+.step-row textarea {
+  flex: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Print Styles
+   -------------------------------------------------------------------------- */
+@media print {
+  /* Hide navigation, footer, and interactive elements */
+  nav,
+  footer,
+  #flash-message,
+  .no-print,
+  button[type="submit"],
+  .star-rating,
+  .mobile-menu-btn {
+    display: none !important;
+  }
+
+  /* Reset background and text for readability */
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 12pt;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Ensure links show their URL */
+  a[href]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    color: #525252;
+  }
+
+  /* Avoid page breaks inside recipe cards */
+  .recipe-card,
+  .review-card {
+    break-inside: avoid;
+  }
+}
